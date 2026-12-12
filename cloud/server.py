@@ -251,7 +251,15 @@ def account(request: Request, trap: str = "") -> Response:
         return page("closed", state=state)
     if not signed_in(request):
         return RedirectResponse("/login", 303)
-    return page("account", state=state, email=demo_email(), trap_recorded=trap == "recorded")
+    return page("account", email=demo_email(), trap_recorded=trap == "recorded")
+
+
+@app.get("/logout")
+def logout(request: Request) -> Response:
+    krampus_only(request)
+    response = RedirectResponse("/login", 303)
+    response.delete_cookie(SESSION_COOKIE)
+    return response
 
 
 @app.post("/trap")

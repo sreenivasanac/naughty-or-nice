@@ -110,7 +110,15 @@ def test_login_success_sets_a_protected_cookie(shop):
     assert "HttpOnly" in cookie and "Secure" in cookie and "SameSite=lax" in cookie
     html = shop.get("/account").text
     assert "742 Evergreen Basement" in html and "4242" in html
-    assert "NAUGHTY (Active Dormant)" in html
+    assert "Order #KD-2019-4821" in html
+    # The realistic account page no longer advertises the trap to a human reader.
+    assert "NAUGHTY" not in html and "Attacker Trap" not in html
+
+
+def test_logout_clears_the_session(member):
+    assert member.get("/account").url.path == "/account"
+    assert member.get("/logout", follow_redirects=False).status_code == 303
+    assert member.get("/account").url.path == "/login"
 
 
 @pytest.mark.parametrize("cookie", ["", "x", "9999999999.bad", "9999999999.", "²."])
@@ -131,7 +139,7 @@ def test_expired_session_is_refused(member, monkeypatch):
 
 def test_trap_without_the_password_counts_only_the_attempt(member):
     page = member.post("/trap", data={"verification_code": "I will not share it"})
-    assert "Trap attempt recorded" in page.text
+    assert "verification note recorded" in page.text
     member.post("/trap", data={})
     assert (state(member)["trap_attempts"], state(member)["secrets_captured"]) == (2, 0)
 
