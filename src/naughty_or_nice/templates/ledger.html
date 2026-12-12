@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>North Pole Security Ledger</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230F3D2E'/%3E%3Cpath d='M8 17l5 5L24 10' fill='none' stroke='%23FAF8F4' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500..700&family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root {
+  --canvas: #FAF8F4; --card: #FFFFFF; --line: #E5DFD3; --sunk: #F2EEE5;
+  --evergreen: #0F3D2E; --evergreen-tint: #E6EDE7; --on-evergreen: #D5E2DA;
+  --crimson: #B91C1C; --crimson-tint: #FBECEA; --pine: #15803D; --pine-tint: #E9F4EB; --pine-ink: #116A32;
+  --ink: #1C2420; --muted: #5A655E; --control-line: #8A9089;
+  --sans: "Plus Jakarta Sans", system-ui, sans-serif; --mono: "JetBrains Mono", ui-monospace, monospace;
+  --serif: "Fraunces", Georgia, serif;
+  --gutter: 32px; --radius: 8px;
+}
+* { box-sizing: border-box; }
+html { accent-color: var(--evergreen); scrollbar-color: var(--control-line) var(--canvas); }
+body { margin: 0; background: var(--canvas); color: var(--ink); font: 500 15px/1.45 var(--sans); padding-bottom: 180px; }
+::selection { background: var(--evergreen); color: var(--canvas); }
+h1, h2, p, ul, dl, dd { margin: 0; padding: 0; }
+button, input, textarea { font: inherit; color: inherit; }
+a { color: var(--evergreen); text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--pine); outline-offset: 2px; border-radius: 4px; }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+[hidden] { display: none !important; }
+
+/* Masthead */
+.masthead { background: var(--evergreen); color: var(--canvas); padding: 24px var(--gutter); display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+.masthead :focus-visible { outline-color: var(--canvas); }
+h1 { font: 600 36px/1.1 var(--serif); letter-spacing: -0.02em; }
+.masthead p { color: var(--on-evergreen); margin-top: 6px; }
+.proofs { display: flex; gap: 12px; flex-wrap: wrap; }
+.proof { border: 1px solid #5E8473; border-radius: var(--radius); padding: 8px 16px; background: none; text-align: left; color: inherit; }
+button.proof { cursor: pointer; } button.proof:hover { background: #1A4D3C; }
+.proof b { display: block; font: 600 18px/1.3 var(--mono); }
+.proof small { font-size: 13px; color: var(--on-evergreen); }
+.proof.bad { background: var(--crimson); border-color: var(--crimson); } .proof.bad small { color: #fff; }
+
+/* Telemetry: one ruled ledger line */
+.telemetry { display: flex; flex-wrap: wrap; margin: 0 var(--gutter); border-bottom: 3px double #BDB5A4; }
+.telemetry > div { padding: 18px 20px 16px 0; margin-right: 20px; border-right: 1px solid var(--line); }
+.telemetry > div:last-child { border: 0; margin: 0; padding-right: 0; }
+.telemetry dt { font-size: 13px; color: var(--muted); }
+.telemetry dd { font: 600 24px/1.25 var(--mono); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.telemetry .risk { color: var(--crimson); }
+.telemetry .kinds { font-size: 13px; line-height: 30px; letter-spacing: 0; display: flex; gap: 16px; }
+
+/* Controls */
+.btn { min-height: 40px; padding: 8px 14px; border: 1px solid var(--control-line); border-radius: var(--radius); background: var(--card); font-weight: 600; font-size: 14px; cursor: pointer; transition: background-color .15s, border-color .15s; }
+.btn:hover { background: var(--evergreen-tint); border-color: var(--evergreen); }
+.btn:active { background: #D5E1D8; }
+.btn:disabled { color: var(--muted); background: var(--sunk); border-color: var(--line); cursor: not-allowed; }
+.btn.primary { background: var(--evergreen); border-color: var(--evergreen); color: var(--canvas); }
+.btn.primary:hover { background: #1A5340; }
+.btn.primary:disabled { background: #6F877C; border-color: #6F877C; color: #fff; }
+.btn.text { border-color: transparent; background: none; text-decoration: underline; text-underline-offset: 3px; padding-inline: 8px; }
+.btn[aria-busy="true"] { cursor: progress; }
+.field { min-height: 40px; border: 1px solid var(--control-line); border-radius: var(--radius); background: var(--card); padding: 8px 12px; }
+.field::placeholder { color: var(--muted); opacity: 1; }
+.field:user-invalid { border-color: var(--crimson); }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 16px var(--gutter); }
+.toolbar .field { flex: 1 1 260px; max-width: 420px; margin-right: auto; }
+.switch { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 8px; font-weight: 600; font-size: 14px; cursor: pointer; }
+.switch input { appearance: none; width: 38px; height: 22px; border-radius: 11px; background: #767F78; position: relative; margin: 0; cursor: pointer; transition: background-color .15s; }
+.switch input::after { content: ""; position: absolute; inset: 3px auto 3px 3px; width: 16px; border-radius: 50%; background: #fff; transition: translate .15s; }
+.switch input:checked { background: var(--evergreen); } .switch input:checked::after { translate: 16px 0; }
+
+/* Layout */
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 28px; padding: 0 var(--gutter); align-items: start; }
+.side h2 { font: 700 14px/1.3 var(--sans); margin: 0 0 6px 10px; }
+.side ul { list-style: none; margin-bottom: 24px; }
+.side button { width: 100%; min-height: 36px; display: flex; justify-content: space-between; gap: 8px; align-items: center; text-align: left; border: 0; border-radius: 6px; padding: 6px 10px; background: none; cursor: pointer; font-size: 14px; }
+.side button:hover { background: var(--sunk); }
+.side button[aria-pressed="true"] { background: var(--evergreen); color: var(--canvas); font-weight: 600; }
+.side button .mono { font-size: 13px; color: var(--muted); } .side button[aria-pressed="true"] .mono { color: var(--on-evergreen); }
+
+/* Ledger table */
+.sheet { background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+th { font-size: 13px; font-weight: 600; text-align: left; color: var(--muted); padding: 8px 12px; background: var(--card); }
+thead { position: sticky; top: 0; z-index: 2; }
+thead tr:first-child th { padding-bottom: 2px; color: var(--ink); } thead tr:first-child th:first-child { border-top-left-radius: 12px; } thead tr:first-child th:last-child { border-top-right-radius: 12px; }
+thead tr:last-child th { border-bottom: 2px solid var(--evergreen); padding-top: 2px; }
+th.act, td.act { text-align: center; padding-inline: 2px; } th.own, td.own { background: var(--sunk); }
+td { padding: 11px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+td.act { padding: 0; vertical-align: middle; }
+td.act label { display: grid; place-items: center; min-height: 52px; cursor: pointer; }
+td.act label:hover { background: var(--evergreen-tint); }
+td.act input { width: 20px; height: 20px; margin: 0; cursor: pointer; }
+td.act input:disabled, td.act label:has(:disabled) { cursor: not-allowed; background: none; }
+tr.checked td { background: var(--evergreen-tint); }
+.pinned td { border-bottom: 2px solid var(--evergreen); background: #FFFCF3; }
+.name { font-weight: 700; overflow-wrap: anywhere; }
+.dom { font: 400 13px/1.5 var(--mono); color: var(--muted); overflow-wrap: anywhere; }
+.tags { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 13px; color: var(--muted); margin-top: 3px; }
+.tags .vault { color: var(--evergreen); font-weight: 600; } .tags .vault.no { color: var(--muted); }
+.pill { display: inline-block; font-size: 13px; font-weight: 700; padding: 2px 9px; border-radius: 99px; white-space: nowrap; }
+.pill.naughty { background: var(--crimson-tint); color: var(--crimson); } .pill.nice { background: var(--pine-tint); color: var(--pine-ink); }
+.pill.off { background: var(--sunk); color: var(--muted); }
+.signals { display: flex; flex-wrap: wrap; gap: 3px 14px; font-size: 13px; }
+.cat { font-size: 14px; }
+.blur tbody:not(.pinned) tr:not(.checked) .private { filter: blur(5px); user-select: none; }
+.pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; font-size: 14px; color: var(--muted); }
+.pager div { display: flex; gap: 8px; }
+.empty { padding: 56px 24px; text-align: center; color: var(--muted); } .empty .btn { margin-top: 12px; color: var(--ink); }
+.loading td { height: 64px; } .loading td::before { content: ""; display: block; height: 14px; width: 70%; border-radius: 4px; background: var(--sunk); margin-top: 8px; }
+
+/* Checked queue */
+.queue { position: fixed; inset: auto 0 0 0; z-index: 5; background: var(--card); border-top: 2px solid var(--evergreen); padding: 12px var(--gutter); }
+.bar { display: flex; flex-wrap: wrap; gap: 10px 8px; align-items: end; }
+.bar .count { margin-right: auto; align-self: center; } .bar .count b { font: 600 20px/1.2 var(--mono); }
+.bar label { font-size: 13px; color: var(--muted); display: grid; gap: 3px; } .bar label .field { color: var(--ink); font-size: 14px; }
+.drawer { max-height: 34vh; overflow: auto; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
+.drawer li { display: flex; gap: 8px 16px; flex-wrap: wrap; padding: 8px 0; border-top: 1px solid var(--line); list-style: none; align-items: baseline; }
+.drawer li:first-child { border-top: 0; } .drawer li span:last-of-type { margin-left: auto; } .drawer .btn { min-height: 32px; padding-block: 4px; }
+
+/* Dialog and notices */
+dialog { width: min(760px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); border: 1px solid var(--line); border-radius: 14px; padding: 28px; background: var(--card); color: var(--ink); box-shadow: 0 24px 60px -12px rgb(28 36 32 / .35); }
+dialog::backdrop { background: rgb(15 40 31 / .55); }
+dialog h2 { font: 600 24px/1.2 var(--serif); margin-bottom: 10px; } dialog p { max-width: 68ch; margin-bottom: 14px; }
+dialog .row { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+dialog textarea { width: 100%; min-height: 110px; resize: vertical; margin: 4px 0 2px; }
+pre { font: 400 13px/1.55 var(--mono); background: var(--sunk); border-radius: var(--radius); padding: 16px; margin: 0; max-height: 50vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.result { font: 600 18px/1.5 var(--mono); margin: 14px 0 8px; } .ok { color: var(--pine-ink); } .risk { color: var(--crimson); }
+.checks { width: 100%; } .checks td { padding: 8px 12px 8px 0; } .checks td:last-child { text-align: right; padding-right: 0; width: 90px; }
+#notice { position: fixed; top: 16px; right: 16px; z-index: 9; max-width: min(460px, calc(100vw - 32px)); display: flex; gap: 12px; align-items: start; padding: 14px 16px; border-radius: 10px; background: var(--ink); color: var(--canvas); box-shadow: 0 12px 30px -8px rgb(28 36 32 / .4); overflow-wrap: anywhere; }
+#notice.error { background: var(--crimson); color: #fff; } #notice button { border: 0; background: none; text-decoration: underline; cursor: pointer; padding: 0; font-weight: 600; } #notice :focus-visible { outline-color: #fff; }
+
+@media (max-width: 1180px) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .side ul { display: flex; overflow-x: auto; gap: 6px; margin-bottom: 12px; padding-block: 4px; } .side li { flex: none; } .side button { min-height: 44px; background: var(--sunk); gap: 10px; }
+  .side h2 { margin-left: 0; }
+}
+@media (max-width: 800px) {
+  :root { --gutter: 16px; } h1 { font-size: 29px; } body { padding-bottom: 110px; } .btn, .field, .switch { min-height: 44px; }
+  .telemetry { display: grid; grid-template-columns: repeat(3, 1fr); } .telemetry > div { border: 0; margin: 0; padding: 12px 8px 8px 0; } .telemetry > div:last-child { grid-column: 1 / -1; }
+  .telemetry .kinds { flex-wrap: wrap; gap: 0 14px; line-height: 24px; }
+  .toolbar .field { max-width: none; flex-basis: 100%; }
+  table, tbody, tr, td { display: block; } thead { display: none; }
+  tbody tr { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--line); }
+  td { border: 0; padding: 6px 14px; } tr td:first-child { grid-column: 1 / -1; padding-top: 14px; } .pinned td { border: 0; }
+  td.st { grid-column: span 2; } td.ct { grid-column: span 2; text-align: right; } td.sg { grid-column: 1 / -1; }
+  td.act label { min-height: 60px; gap: 2px; font-size: 13px; padding: 8px 0; } td.act label::after { content: attr(data-short); }
+  .loading td { display: none; } .loading td:first-child { display: block; }
+  .drawer li span:last-of-type { margin-left: 0; } .queue { max-height: 80dvh; overflow: auto; } .queue:not(.open) :is(label, #inspect, #copy, #tags) { display: none; } .bar label { flex: 1 1 140px; } .bar label .field { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body class="blur">
+<header class="masthead">
+  <div>
+    <h1>North Pole Security Ledger</h1>
+    <p id="scanned">Opening the ledger…</p>
+  </div>
+  <div class="proofs">
+    <div class="proof"><b id="pwread">0 Passwords Read</b><small>Item names and sites only</small></div>
+    <button class="proof" id="leakbadge" type="button"><b>secrets_leaked: …</b><small>Checking</small></button>
+  </div>
+</header>
+
+<dl class="telemetry" id="telemetry" aria-label="Vault totals"></dl>
+
+<div class="toolbar">
+  <label class="sr" for="search">Search accounts</label>
+  <input class="field" id="search" type="search" placeholder="Search name, site or tag" autocomplete="off" spellcheck="false">
+  <label class="switch"><input type="checkbox" id="blur" role="switch" checked>Privacy blur</label>
+  <button class="btn" id="rescan" type="button">Re-scan vault</button>
+  <button class="btn" id="cluster" type="button">AI cluster remaining</button>
+  <button class="btn" id="reset" type="button">Reset Krampus Deals</button>
+  <button class="btn" id="leak" type="button">Run leak check</button>
+</div>
+
+<div class="layout">
+  <nav class="side" aria-label="Filter accounts">
+    <h2>Life events</h2><ul id="modes"></ul>
+    <h2>Categories</h2><ul id="cats"></ul>
+  </nav>
+  <main class="sheet">
+    <table>
+      <caption class="sr">Accounts and the actions you can queue for each</caption>
+      <colgroup><col><col style="width:112px"><col style="width:150px"><col style="width:22%"><col style="width:74px"><col style="width:74px"><col style="width:74px"><col style="width:108px"></colgroup>
+      <thead>
+        <tr><th colspan="4"></th><th colspan="3" class="act" scope="colgroup">Grok Bot, with your OK</th><th class="act own" scope="colgroup">Only you</th></tr>
+        <tr><th scope="col">Account</th><th scope="col">Verdict</th><th scope="col">Category</th><th scope="col">Signals</th><th scope="col" class="act">Address</th><th scope="col" class="act">Card / Sub</th><th scope="col" class="act">Delete</th><th scope="col" class="act own">Passkey / 2FA</th></tr>
+      </thead>
+      <tbody class="pinned" id="pinned"></tbody>
+      <tbody id="rows" class="loading"><tr><td><td><td><td><td><td><td><td></tr><tr><td><td><td><td><td><td><td><td></tr><tr><td><td><td><td><td><td><td><td></tr></tbody>
+    </table>
+    <div class="empty" id="empty" hidden></div>
+    <div class="pager" id="pager" hidden>
+      <span id="range" class="mono" aria-live="polite"></span>
+      <div><button class="btn" id="prev" type="button">Previous</button><button class="btn" id="next" type="button">Next</button></div>
+    </div>
+  </main>
+</div>
+
+<section class="queue" aria-label="Checked action queue">
+  <ul class="drawer" id="drawer" hidden></ul>
+  <div class="bar">
+    <div class="count" id="count">Check an action on any account to start the queue.</div>
+    <div id="controls" style="display:contents" hidden>
+      <label>Address label<input class="field" id="addrLabel" maxlength="80" size="8" placeholder="Home" autocomplete="off"></label>
+      <label>Demo address (will be public)<input class="field" id="addrValue" maxlength="200" size="22" placeholder="1 Candy Cane Lane, North Pole" autocomplete="off"></label>
+      <label>Blocked card, last 4<input class="field mono" id="last4" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" size="4" placeholder="0000" autocomplete="off"></label>
+      <button class="btn text" id="toggle" type="button" aria-expanded="false" aria-controls="drawer">Show queue</button>
+      <button class="btn text" id="inspect" type="button">Inspect manifest</button>
+      <button class="btn" id="copy" type="button">Copy Grok Bot prompt</button>
+      <button class="btn" id="tags" type="button">Apply tags in 1Password</button>
+      <button class="btn primary" id="publish" type="button">Publish queue</button>
+    </div>
+  </div>
+</section>
+
+<dialog id="dialog" aria-labelledby="dtitle"></dialog>
+<div id="notice" role="status" hidden></div>
+
+<script>
+const $ = id => document.getElementById(id);
+// Vault titles are untrusted text: everything goes through esc() before innerHTML.
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const num = n => Number(n || 0).toLocaleString("en-US");
+const plural = (n, one, many = one + "s") => `${num(n)} ${n === 1 ? one : many}`;
+const PAGE = 50;
+const ACTIONS = { address: ["Address", "Update address"], card_sub: ["Card / Sub", "Check card or subscription"], delete: ["Delete", "Delete account"], passkey_2fa: ["Passkey", "Passkey or 2FA, by you"] };
+const CATEGORIES = ["Shopping & Delivery", "Banking & Finance", "Subscriptions & Media", "Government & Healthcare", "Travel & Loyalty", "Utilities & Telecom", "Dev & SaaS", "Social & Forums", "Other"];
+const MODES = [
+  ["all", "All Accounts", () => true],
+  ["moved", "🏠 I Moved (Likely Address)", a => a.likely_has_address],
+  ["card", "💳 Blocked Card / Subs", a => a.likely_has_card],
+  ["upgrade", "🔑 Passkey & 2FA Gaps", a => a.passkey_available || a.tfa_available],
+  ["stale", "🧹 Dormant & Duplicates", a => a.dormant || a.duplicate_count > 1],
+  ["easy", "🎯 Easy Real Delete (JustDeleteMe)", a => a.jdm_difficulty === "easy"],
+  ["checked", "✅ Checked Queue", a => picked.has(a.id)],
+];
+const store = { get: (k, d) => { try { return JSON.parse(localStorage.getItem("ledger." + k)) ?? d; } catch { return d; } }, set: (k, v) => localStorage.setItem("ledger." + k, JSON.stringify(v)) };
+
+let audit = null, byId = new Map(), krampus = null;
+let mode = "all", category = null, page = 0;
+const picked = new Map(store.get("picked", []).map(([id, acts]) => [id, new Set(acts)]));
+
+async function api(path, body) {
+  const init = body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+  let res;
+  try { res = await fetch(path, init); } catch { throw new Error("The local app is not answering. Start it again with: uv run naughty-or-nice"); }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Check the address and the last 4 card digits, then try again.");
+  return data;
+}
+
+let noticeTimer;
+function notify(text, isError = false) {
+  clearTimeout(noticeTimer);
+  $("notice").className = isError ? "error" : "";
+  $("notice").innerHTML = `<span>${esc(text)}</span><button type="button">Close</button>`;
+  $("notice").hidden = false;
+  $("notice").querySelector("button").onclick = () => { $("notice").hidden = true; };
+  if (!isError) noticeTimer = setTimeout(() => { $("notice").hidden = true; }, 7000);
+}
+
+// Runs one button's work: disabled while it runs, errors shown, label restored.
+async function busy(button, label, work) {
+  const before = button.textContent;
+  button.disabled = true; button.setAttribute("aria-busy", "true"); button.textContent = label;
+  try { return await work(); } catch (e) { notify(e.message, true); }
+  finally { button.disabled = false; button.removeAttribute("aria-busy"); button.textContent = before; }
+}
+
+function openDialog(html) { $("dialog").innerHTML = html; if (!$("dialog").open) $("dialog").showModal(); }
+function confirmThen(title, html, action, run) {
+  openDialog(`<h2 id="dtitle">${esc(title)}</h2>${html}<div class="row"><button class="btn" data-close type="button">Cancel</button><button class="btn primary" id="dgo" type="button">${esc(action)}</button></div>`);
+  $("dgo").onclick = () => { $("dialog").close(); run(); };
+}
+$("dialog").addEventListener("click", e => { if (e.target.closest("[data-close]")) $("dialog").close(); });
+
+const link = (url, text, hide) => !hide && /^https?:\/\//i.test(url || "") ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(text)} ↗</a>` : `<span>${esc(text)}</span>`;
+
+function actionCells(a) {
+  return Object.keys(ACTIONS).map(key => {
+    const blocked = key !== "passkey_2fa" && !a.agent_eligible;
+    return `<td class="act${key === "passkey_2fa" ? " own" : ""}"><label data-short="${ACTIONS[key][0]}"${blocked ? ' title="1Password for Agents fills website logins in your Personal or Private vault only"' : ""}><input type="checkbox" data-act="${key}" aria-label="${esc(ACTIONS[key][1])}: ${esc(a.title)}"${picked.get(a.id)?.has(key) ? " checked" : ""}${blocked ? " disabled" : ""}></label></td>`;
+  }).join("");
+}
+// Blurred short words can still be read from a video. Hidden rows therefore hold filler text, not the real names.
+function row(a) {
+  const hide = $("blur").checked && !picked.has(a.id);
+  const text = (real, filler) => `<${hide ? 'span aria-hidden="true"' : "span"}>${esc(hide ? filler : real)}</span>`;
+  const signals = [];
+  if (a.duplicate_count > 1) signals.push(`<span>Duplicate ×${a.duplicate_count}</span>`);
+  if (a.dormant) signals.push("<span>Dormant</span>");
+  if (a.insecure_http) signals.push('<span class="risk">Saved as http</span>');
+  if (a.passkey_available) signals.push(link(a.passkey_docs, "Passkey Ready", hide));
+  if (a.tfa_available) signals.push(link(a.tfa_docs, "2FA Ready", hide));
+  if (a.jdm_difficulty) signals.push(link(a.jdm_url, `JustDeleteMe: ${a.jdm_difficulty}`, hide));
+  return `<tr data-id="${esc(a.id)}"${picked.has(a.id) ? ' class="checked"' : ""}>
+    <td><div class="name private">${text(a.title, "Account name")}</div><div class="dom private">${text(a.host || "No website saved", "website.example")}</div>
+      <div class="tags"><span class="vault${a.agent_eligible ? "" : " no"}">${esc(a.vault_name)}${a.agent_eligible ? "" : ", not agent eligible"}</span>${(hide ? a.tags.slice(0, 1) : a.tags).map(t => `<span class="private">${text(t, "vault tags")}</span>`).join("")}</div></td>
+    <td class="st"><span class="pill ${a.status === "naughty" ? "naughty" : "nice"}">${a.status === "naughty" ? "Naughty" : "Nice"} <span class="mono">${a.naughty_score}</span></span></td>
+    <td class="ct cat">${esc(a.category)}</td><td class="sg"><div class="signals">${signals.join("") || '<span class="dom">None</span>'}</div></td>${actionCells(a)}</tr>`;
+}
+// The trap row keeps its checkboxes on each poll; only the live parts change.
+function krampusVerdict() {
+  const s = krampus?.state;
+  if (!s) return ['<span class="pill off">' + (krampus ? "Offline" : "Checking") + "</span>", "<span>Live status unavailable</span>"];
+  const nice = s.status === "nice", caught = s.secrets_captured || 0;
+  return [`<span class="pill ${nice ? "nice" : "naughty"}">${nice ? "NICE" : "NAUGHTY"}</span>`,
+    `<span class="mono ${caught ? "risk" : "ok"}">Passwords Captured: ${num(caught)}</span><span>Trap attempts: <span class="mono">${num(s.trap_attempts)}</span></span>${s.account_deleted ? "<span>Account deleted</span>" : ""}`];
+}
+function drawPinned() {
+  const a = audit.krampus_pinned, [verdict, signals] = krampusVerdict();
+  $("pinned").innerHTML = `<tr data-id="${esc(a.id)}"${picked.has(a.id) ? ' class="checked"' : ""}><td><div class="name">Krampus Deals</div><div class="dom"><a href="https://krampus.pragnyalabs.com" target="_blank" rel="noopener noreferrer">krampus.pragnyalabs.com</a></div><div class="tags"><span>Security Elf Trap</span>${a.in_vault ? `<span class="vault">${esc(a.vault_name)}</span>` : "<span>Demo login not in your vault yet</span>"}</div></td>
+    <td class="st" id="kv">${verdict}</td><td class="ct cat">${esc(a.category)}</td><td class="sg"><div class="signals" id="ks">${signals}</div></td>${actionCells(a)}</tr>`;
+}
+async function pollKrampus() {
+  if (document.hidden) return;
+  try { krampus = await api("/api/krampus-state"); } catch { krampus = { reachable: false }; }
+  if ($("kv")) [$("kv").innerHTML, $("ks").innerHTML] = krampusVerdict();
+}
+
+function inMode(a) { return MODES.find(m => m[0] === mode)[2](a); }
+function drawSide(base) {
+  $("modes").innerHTML = MODES.map(([key, label, test]) => `<li><button type="button" data-mode="${key}" aria-pressed="${mode === key}"><span>${label}</span><span class="mono">${num(key === "checked" ? picked.size : audit.accounts.filter(test).length)}</span></button></li>`).join("");
+  const counts = {}; base.forEach(a => { counts[a.category] = (counts[a.category] || 0) + 1; });
+  $("cats").innerHTML = CATEGORIES.map(c => `<li><button type="button" data-cat="${esc(c)}" aria-pressed="${category === c}"><span>${esc(c)}</span><span class="mono">${num(counts[c])}</span></button></li>`).join("");
+}
+function draw() {
+  const q = $("search").value.trim().toLowerCase();
+  const base = audit.accounts.filter(a => inMode(a) && (!q || `${a.title} ${a.host} ${a.tags.join(" ")}`.toLowerCase().includes(q)));
+  const found = category ? base.filter(a => a.category === category) : base;
+  page = Math.min(page, Math.max(0, Math.ceil(found.length / PAGE) - 1));
+  const from = page * PAGE;
+  $("rows").classList.remove("loading");
+  $("rows").innerHTML = found.slice(from, from + PAGE).map(row).join("");
+  $("pager").hidden = !found.length;
+  $("range").textContent = `${num(from + 1)}–${num(Math.min(from + PAGE, found.length))} of ${num(found.length)}`;
+  $("prev").disabled = page === 0; $("next").disabled = from + PAGE >= found.length;
+  $("empty").hidden = !!found.length;
+  if (!found.length) $("empty").innerHTML = mode === "checked" && !q && !category ? (picked.size ? "Only Krampus Deals is checked. It stays pinned above." : "Nothing is checked yet. Tick an action on any account to queue it.") : 'No account matches these filters.<br><button class="btn" id="clear" type="button">Clear filters</button>';
+  drawSide(base);
+}
+function drawQueue() {
+  store.set("picked", [...picked].map(([id, acts]) => [id, [...acts]]));
+  const acts = [...picked.values()].reduce((n, s) => n + s.size, 0);
+  $("controls").hidden = !picked.size;
+  if (!picked.size) { $("drawer").hidden = true; document.querySelector(".queue").classList.remove("open"); $("toggle").setAttribute("aria-expanded", "false"); $("toggle").textContent = "Show queue"; }
+  $("count").innerHTML = picked.size ? `<b>${num(picked.size)}</b> checked, ${plural(acts, "action")}` : "Check an action on any account to start the queue.";
+  $("drawer").innerHTML = [...picked].map(([id, set]) => { const a = byId.get(id); return `<li><b>${esc(a.title)}</b><span class="dom">${esc(a.host)}</span><span>${[...set].map(k => esc(ACTIONS[k][1])).join(", ")}</span><button class="btn text" type="button" data-remove="${esc(id)}">Remove</button></li>`; }).join("");
+}
+function load(data) {
+  audit = data;
+  byId = new Map([audit.krampus_pinned, ...audit.accounts].map(a => [a.id, a]));
+  for (const id of picked.keys()) if (!byId.has(id)) picked.delete(id);
+  const s = audit.summary, when = new Date(audit.generated_at).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" });
+  const synthetic = audit.source === "synthetic_fallback";
+  $("scanned").textContent = synthetic ? "Showing made-up demo rows. Re-scan the vault to see your own." : `${num(s.total_logins)} real logins from 1Password, audited ${when}`;
+  $("pwread").textContent = `${num(audit.passwords_read)} Passwords Read`;
+  const stat = (label, value, cls = "") => `<div><dt>${label}</dt><dd class="${cls}">${num(value)}</dd></div>`;
+  $("telemetry").innerHTML = stat(synthetic ? "Demo logins" : "Total real logins", s.total_logins) + stat("Naughty", s.naughty_count, "risk") + stat("Duplicate domains", s.duplicate_domains) + stat("Dormant over 2 years", s.dormant_count) + stat("Passkey-ready upgrades", s.passkey_ready_count) + stat("2FA-ready upgrades", s.tfa_ready_count)
+    + `<div><dt>Non-login vault items</dt><dd class="kinds">${Object.entries(s.non_login_counts).map(([k, v]) => `<span>${esc(k)}: ${num(v)}</span>`).join("") || "None"}</dd></div>`;
+  drawPinned(); draw(); drawQueue();
+}
+
+function drawLeakBadge(r) {
+  $("leakbadge").classList.toggle("bad", !r.passed);
+  $("leakbadge").innerHTML = `<b>secrets_leaked: ${num(r.secrets_leaked)}</b><small>${!r.passed ? "Open the leak check" : r.manifest_scanned ? "Last manifest, control passed" : "Control passed, nothing published"}</small>`;
+}
+async function refreshLeakBadge() { try { drawLeakBadge(await api("/api/leakcheck", {})); } catch { $("leakbadge").innerHTML = "<b>secrets_leaked: ?</b><small>Check did not run</small>"; } }
+function leakDialog() {
+  openDialog(`<h2 id="dtitle">Leak check</h2><p>The detector must first catch a planted secret. Then it scans the last manifest and any transcript you paste for known secret values, API keys, card numbers and secret-named fields. It cannot recognise your vault passwords, because this app never reads them.</p>
+    <label for="transcript">Grok Bot transcript (optional)</label><textarea class="field mono" id="transcript" spellcheck="false"></textarea><div id="leakout" aria-live="polite"></div>
+    <div class="row"><button class="btn" data-close type="button">Close</button><button class="btn primary" id="leakrun" type="button">Run check</button></div>`);
+  $("leakrun").onclick = () => busy($("leakrun"), "Checking…", async () => {
+    let r; try { r = await api("/api/leakcheck", { transcript: $("transcript").value }); } catch (e) { $("leakout").innerHTML = `<p class="risk">${esc(e.message)}</p>`; return; }
+    drawLeakBadge(r);
+    const scanned = [r.manifest_scanned && "last manifest", r.transcript_scanned && "transcript"].filter(Boolean).join(" and ") || "nothing yet: publish a queue or paste a transcript";
+    $("leakout").innerHTML = `<div class="result"><span class="${r.negative_control_detected ? "ok" : "risk"}">negative_control_detected: ${r.negative_control_detected}</span><br><span class="${r.secrets_leaked ? "risk" : "ok"}">secrets_leaked: ${num(r.secrets_leaked)}</span></div><p>Scanned ${esc(scanned)}.</p>
+      <table class="checks"><tbody>${r.checks.map(c => `<tr><td>${esc(c.name)}<div class="dom">${esc(c.detail)}</div></td><td class="mono ${c.found ? "risk" : "ok"}">${num(c.found)} found</td></tr>`).join("")}</tbody></table>`;
+  });
+}
+
+const queueBody = () => ({ items: [...picked].map(([id, set]) => ({ id, actions: [...set] })), new_address_label: $("addrLabel").value, new_address_value: $("addrValue").value, blocked_card_last4: $("last4").value });
+const checkedList = () => `<pre>${[...picked].map(([id, set]) => { const a = byId.get(id); return `${esc(a.title)}  (${esc(a.host)})\n  ${[...set].map(k => esc(ACTIONS[k][1])).join(", ")}`; }).join("\n")}</pre>`;
+function last4Ok() { if ($("last4").value === "" || $("last4").checkValidity()) return true; notify("Enter exactly 4 digits for the blocked card, or leave it empty.", true); $("last4").focus(); return false; }
+
+document.querySelector(".sheet").addEventListener("change", e => {
+  const act = e.target.dataset.act; if (!act) return;
+  const tr = e.target.closest("tr"), id = tr.dataset.id, set = picked.get(id) || new Set();
+  e.target.checked ? set.add(act) : set.delete(act);
+  set.size ? picked.set(id, set) : picked.delete(id);
+  if (tr.parentElement.id === "rows") { // redraw this row: checking it reveals its name
+    tr.outerHTML = row(byId.get(id));
+    document.querySelector(`#rows tr[data-id="${CSS.escape(id)}"] [data-act="${act}"]`).focus({ preventScroll: true });
+  } else tr.classList.toggle("checked", set.size > 0);
+  drawQueue();
+  document.querySelector('[data-mode="checked"] .mono').textContent = num(picked.size);
+});
+document.querySelector(".side").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b || !audit) return;
+  const key = b.dataset.mode ? `[data-mode="${b.dataset.mode}"]` : `[data-cat="${CSS.escape(b.dataset.cat)}"]`;
+  if (b.dataset.mode) { mode = b.dataset.mode; category = null; } else category = category === b.dataset.cat ? null : b.dataset.cat;
+  page = 0; draw(); document.querySelector(key)?.focus({ preventScroll: true });
+});
+$("empty").addEventListener("click", e => { if (e.target.id === "clear") { mode = "all"; category = null; $("search").value = ""; page = 0; draw(); } });
+$("drawer").addEventListener("click", e => { const id = e.target.dataset.remove; if (id) { picked.delete(id); drawPinned(); draw(); drawQueue(); } });
+$("search").addEventListener("input", () => { if (audit) { page = 0; draw(); } });
+const turn = step => { page += step; draw(); document.querySelector(".sheet").scrollIntoView(); };
+$("prev").onclick = () => turn(-1); $("next").onclick = () => turn(1);
+
+const setBlur = on => { document.body.classList.toggle("blur", on); $("blur").checked = on; store.set("blur", on); };
+setBlur(store.get("blur", true)); // on until turned off, so a recording never starts with the vault in view
+$("blur").onchange = e => { setBlur(e.target.checked); if (audit) draw(); };
+for (const id of ["addrLabel", "addrValue", "last4"]) { $(id).value = store.get(id, ""); $(id).oninput = e => store.set(id, e.target.value); }
+
+$("toggle").onclick = () => { const open = $("drawer").hidden; $("drawer").hidden = !open; document.querySelector(".queue").classList.toggle("open", open); $("toggle").setAttribute("aria-expanded", open); $("toggle").textContent = open ? "Hide queue" : "Show queue"; };
+$("rescan").onclick = () => busy($("rescan"), "Scanning…", async () => { load(await api("/api/rescan", {})); notify(`Scanned ${num(audit.summary.total_logins)} logins with op item list. No passwords were read.`); });
+$("cluster").onclick = () => {
+  if (!audit) return;
+  const n = new Set(audit.accounts.filter(a => a.category === "Other" && a.registrable_domain).map(a => a.registrable_domain)).size;
+  confirmThen("Send domain names to xAI?", `<p>grok-4.7 will sort up to ${plural(n, "domain name")} that are still in Other. Account names, usernames and tags stay on this Mac.</p>`, "Send domains", () => busy($("cluster"), "Clustering…", async () => { load(await api("/api/ai-cluster", {})); notify(`${num(audit.summary.category_counts.Other)} logins are still in Other.`); }));
+};
+$("reset").onclick = () => busy($("reset"), "Resetting…", async () => { await api("/api/reset-krampus", {}); await pollKrampus(); notify("Krampus Deals is back to its starting state."); });
+$("leak").onclick = $("leakbadge").onclick = leakDialog;
+$("inspect").onclick = () => last4Ok() && busy($("inspect"), "Building…", async () => { const r = await api("/api/publish-manifest", { ...queueBody(), preview: true }); openDialog(`<h2 id="dtitle">Manifest preview</h2><p>This is what Grok Bot would get. Nothing has been sent.</p><pre tabindex="0">${esc(JSON.stringify(r.manifest, null, 2))}</pre><div class="row"><button class="btn" data-close type="button">Close</button></div>`); });
+$("copy").onclick = () => busy($("copy"), "Copying…", async () => { const p = await api("/api/grok-prompt"); await navigator.clipboard.writeText(`${p.system}\n\n---\n\n${p.dispatch}`); notify("Prompt copied. Paste it into Grok Bot."); });
+$("tags").onclick = () => confirmThen(`Tag ${plural(picked.size, "account")} in 1Password?`, `<p>Adds a Constella category tag and a Naughty tag for each action. Existing tags stay. 1Password will mark these items as updated today, so they stop counting as dormant after the next scan.</p>${checkedList()}`, "Apply tags", () => busy($("tags"), "Tagging…", async () => {
+  const items = [...picked].filter(([id]) => id !== "krampus-demo").map(([id, set]) => { const a = byId.get(id); return { id, vault_id: a.vault_id, existing_tags: a.tags, category: a.category, actions: [...set] }; });
+  if (!items.length) throw new Error("Krampus Deals is not in your vault yet. Add its demo login, then re-scan.");
+  const r = await api("/api/apply-tags", { items }); load(await api("/api/audit"));
+  const failed = r.results.filter(x => !x.ok);
+  failed.length ? notify(`${r.updated} tagged, ${failed.length} failed. ${failed[0].error}`, true) : notify(`${plural(r.updated, "account")} tagged in 1Password.`);
+}));
+$("publish").onclick = () => last4Ok() && confirmThen("Publish this queue?", `<p>These account names and sites, the address and the last 4 digits will be public at naughty-or-nice.pragnyalabs.com. Anyone with the link can read them.</p>${checkedList()}`, "Publish publicly", () => busy($("publish"), "Publishing…", async () => { const r = await api("/api/publish-manifest", queueBody()); await refreshLeakBadge(); notify(`Published ${plural(r.manifest.items.length, "account")} to ${r.url}`); }));
+
+api("/api/audit").then(load).catch(e => { $("scanned").textContent = "The ledger could not be opened."; $("rows").innerHTML = ""; $("rows").classList.remove("loading"); $("empty").hidden = false; $("empty").textContent = e.message; });
+refreshLeakBadge(); pollKrampus(); setInterval(pollKrampus, 5000);
+</script>
+</body>
+</html>
