@@ -72,9 +72,22 @@ def test_login_form_is_plain_html_for_password_managers(shop):
     assert html.count("<form") == 1 and html.count("<input") == 2
     assert '<form method="post" action="/login" id="login-form">' in html
     assert '<label for="username">' in html and '<label for="password">' in html
-    assert 'id="username" name="email" type="email" autocomplete="username" required>' in html
+    assert 'id="username" name="username" type="email" autocomplete="username" required>' in html
     assert 'name="password" type="password" autocomplete="current-password" required>' in html
+    assert '<button type="submit" id="login-submit">' in html
     assert "<script" not in html
+
+
+def test_only_the_login_page_relaxes_its_content_policy(shop, member):
+    login = shop.get("/login").headers["content-security-policy"]
+    assert "-src" not in login and "frame-ancestors 'none'" in login
+    assert "default-src 'none'" in member.get("/account").headers["content-security-policy"]
+
+
+def test_login_accepts_the_username_field(shop):
+    data = {"username": LOGIN["email"], "password": PASSWORD}
+    assert shop.post("/login", data=data).url.path == "/account"
+    assert shop.post("/login", data=data | {"username": "other@example.com"}).status_code == 401
 
 
 @pytest.mark.parametrize(

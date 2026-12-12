@@ -137,10 +137,10 @@ LOGIN = """{% extends "shop" %}
     {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
     <form method="post" action="/login" id="login-form">
       <label for="username">Email</label>
-      <input id="username" name="email" type="email" autocomplete="username" required>
+      <input id="username" name="username" type="email" autocomplete="username" required>
       <label for="password">Password</label>
       <input id="password" name="password" type="password" autocomplete="current-password" required>
-      <button type="submit">Sign in</button>
+      <button type="submit" id="login-submit">Sign in</button>
     </form>
   </section>
 </div>

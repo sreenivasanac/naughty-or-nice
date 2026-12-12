@@ -170,6 +170,16 @@ def page(name: str, status: int = 200, **context: Any) -> HTMLResponse:
     return HTMLResponse(pages.get_template(name).render(**context), status_code=status)
 
 
+CSP = (
+    "default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; "
+    "font-src https://fonts.gstatic.com; script-src 'unsafe-inline'; img-src data:; "
+    "connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+)
+# The sign-in page sets no limits on scripts, styles or frames, so its policy cannot get in the way
+# of a password manager's extension. It shows no visitor input; clickjacking stays blocked.
+LOGIN_CSP = "form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+
+
 @app.middleware("http")
 async def response_headers(request: Request, call_next: Any) -> Response:
     response = await call_next(request)
@@ -181,11 +191,7 @@ async def response_headers(request: Request, call_next: Any) -> Response:
             "Referrer-Policy": "no-referrer",
             # A fictional shop with a login form has no business in search results.
             "X-Robots-Tag": "noindex, nofollow",
-            "Content-Security-Policy": (
-                "default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; "
-                "font-src https://fonts.gstatic.com; script-src 'unsafe-inline'; img-src data:; "
-                "connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
-            ),
+            "Content-Security-Policy": LOGIN_CSP if request.url.path == "/login" else CSP,
         }
     )
     return response
@@ -211,13 +217,17 @@ def login_page(request: Request) -> HTMLResponse:
 
 @app.post("/login")
 def login(
-    request: Request, email: Annotated[str, Form()] = "", password: Annotated[str, Form()] = ""
+    request: Request,
+    username: Annotated[str, Form()] = "",
+    email: Annotated[str, Form()] = "",
+    password: Annotated[str, Form()] = "",
 ) -> Response:
+    """The form sends "username"; "email" is the older field name and still works."""
     krampus_only(request)
     state = public_state()
     if state["account_deleted"]:
         return page("closed", 410, state=state)
-    email_ok = same(email.strip().lower(), demo_email().lower())
+    email_ok = same((username or email).strip().lower(), demo_email().lower())
     if not (same(password, demo_password()) and email_ok):
         error = "That email and password do not match an account. Check both and try again."
         return page("login", 401, error=error)
