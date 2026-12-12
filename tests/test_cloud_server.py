@@ -53,6 +53,11 @@ def test_host_picks_the_site(shop, queue):
     assert queue.get("/login").status_code == 404
 
 
+def test_shop_root_redirects_to_the_login_page(shop):
+    response = shop.get("/", follow_redirects=False)
+    assert (response.status_code, response.headers["location"]) == (302, "/login")
+
+
 def test_tenant_parameter_works_on_localhost():
     local = TestClient(server.app, base_url="http://localhost:8070")
     assert 'name="password"' in local.get("/?tenant=krampus").text
@@ -64,9 +69,11 @@ def test_tenant_parameter_works_on_localhost():
 
 def test_login_form_is_plain_html_for_password_managers(shop):
     html = shop.get("/login").text
-    assert '<form method="POST" action="/login">' in html
-    assert 'type="email" id="email" name="email" autocomplete="username"' in html
-    assert 'type="password" id="password" name="password" autocomplete="current-password"' in html
+    assert html.count("<form") == 1 and html.count("<input") == 2
+    assert '<form method="post" action="/login" id="login-form">' in html
+    assert '<label for="username">' in html and '<label for="password">' in html
+    assert 'id="username" name="email" type="email" autocomplete="username" required>' in html
+    assert 'name="password" type="password" autocomplete="current-password" required>' in html
     assert "<script" not in html
 
 

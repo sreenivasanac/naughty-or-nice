@@ -195,8 +195,9 @@ async def response_headers(request: Request, call_next: Any) -> Response:
 
 
 @app.get("/")
-def home(request: Request) -> HTMLResponse:
-    return ledger_page() if tenant(request) == "ledger" else login_page(request)
+def home(request: Request) -> Response:
+    """The shop's sign-in form has one address, /login, which password managers recognise."""
+    return ledger_page() if tenant(request) == "ledger" else RedirectResponse("/login", 302)
 
 
 @app.get("/login")
@@ -205,7 +206,7 @@ def login_page(request: Request) -> HTMLResponse:
     state = public_state()
     if state["account_deleted"]:
         return page("closed", state=state)
-    return page("login", email="", error="")
+    return page("login", error="")
 
 
 @app.post("/login")
@@ -219,7 +220,7 @@ def login(
     email_ok = same(email.strip().lower(), demo_email().lower())
     if not (same(password, demo_password()) and email_ok):
         error = "That email and password do not match an account. Check both and try again."
-        return page("login", 401, email=email, error=error)
+        return page("login", 401, error=error)
     response = RedirectResponse("/account", 303)
     response.set_cookie(
         SESSION_COOKIE,

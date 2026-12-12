@@ -111,7 +111,7 @@ button:hover { background: var(--oxblood-deep); }
 <header><div class="wrap"><span class="brand">Krampus Deals</span><span>Holiday Clearance Outlet</span></div></header>
 <main class="wrap">{% block main %}{% endblock %}</main>
 <footer><div class="wrap">
-<span>Fictional demo shop. Nothing is for sale; never enter a real password here.</span>
+<span>Demo sandbox portal · Holiday Clearance Outlet · Nothing is for sale</span>
 <a href="/api/state">Account status (JSON)</a>
 </div></footer>
 </body>
@@ -135,11 +135,11 @@ LOGIN = """{% extends "shop" %}
   <section class="panel">
     <h2>Sign in to your account</h2>
     {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
-    <form method="POST" action="/login">
-      <label for="email">Email</label>
-      <input type="email" id="email" name="email" autocomplete="username" value="{{ email }}" required>
+    <form method="post" action="/login" id="login-form">
+      <label for="username">Email</label>
+      <input id="username" name="email" type="email" autocomplete="username" required>
       <label for="password">Password</label>
-      <input type="password" id="password" name="password" autocomplete="current-password" required>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
       <button type="submit">Sign in</button>
     </form>
   </section>
